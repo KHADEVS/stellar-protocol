@@ -347,12 +347,6 @@ constrained `Symbol` type. The following rules apply:
   ellipsis.
 - It MUST NOT be able to introduce new lines or fields in the rendered layout.
 
-> **TODO (pre-submission draft):** the ASCII rule rejects any symbol written in
-> another script, and the protocol allows such symbols because `symbol()`
-> returns arbitrary bytes. Survey deployed tokens, including NFT collections,
-> for non-ASCII symbols and decide whether the rule should admit more than
-> ASCII.
-
 #### 3.2 `timestamp`
 
 Accepted spec types: `u64`, `timepoint`.
@@ -748,12 +742,6 @@ An `approve` with an amount of `0` revokes the allowance, and SEP-41 then lets
 `Approve token spending` with an allowance of `0`: an `intent` does not vary
 with values in this version. The same holds for Wasm SEP-41 tokens.
 
-> **TODO (pre-submission draft):** survey which other SAC functions users
-> actually sign and whether they need a built-in rendering. Candidates noted so
-> far: `transfer_from`/`burn_from` (spender-authorized, usually by a contract),
-> and the issuer-only functions `mint`, `clawback`, `set_admin`,
-> `set_authorized`.
-
 ### 6. Fallback
 
 When an invocation or an authorization node is not described, a wallet:
@@ -1079,8 +1067,8 @@ addressed in a later version or in a separate SEP.
   symbols to tell instances apart.
 - **Stellar Asset Contracts: `transfer`, `approve`, `burn` and `trust` only.**
   Other SAC functions (`transfer_from`, `burn_from`, `mint`, `clawback`,
-  `set_admin`, `set_authorized`) are rendered raw with the §6 marker (see the
-  TODO in §5.3).
+  `set_admin`, `set_authorized`) are rendered raw with the §6 marker. Users
+  rarely sign them through a contract call (see Design Rationale).
 - **Every Wasm upgrade needs a new descriptor entry.** Binding to the Wasm hash
   is what makes a descriptor trustworthy, but it also means that an upgraded
   contract, or a CAP-85 fleet whose owner switched its executable, is
@@ -1197,6 +1185,18 @@ a parameter would mislead the user. `amount`, `timestamp`, `duration`,
 so far. The set is expected to grow, by the same criterion, as the survey in
 the §3 TODO is completed.
 
+**Why are symbols limited to printable ASCII?** The symbol is where a token
+names itself, and other scripts would bring confusable letters (a Cyrillic `С`
+in `USDС`) and bidirectional controls into that one place. No token in use
+needs them. Over the week of 25 November to 2 December 2026, every Wasm
+contract seen on the public network that exports `symbol()` returned printable
+ASCII: 101 contracts, three of them NFT contracts, found through every SEP-41
+`transfer` event of the week and through the sample described under the Stellar
+Asset Contracts question below. The only symbols longer than 32 bytes, six of
+them, were each the token's own contract ID. A Stellar Asset Contract's symbol
+is its asset code, which the protocol limits to ASCII letters and digits. A
+later version can widen the rule if that changes.
+
 **Why does `auth` name the authorizing argument?** Inferring the authorization
 shape from the argument count and types fails on the first real case, the one
 described in §2, where the count and types are the same but the meaning
@@ -1249,7 +1249,22 @@ sample of mainnet traffic showed SAC `burn` to be the most frequent
 authorization node of all, produced by staking flows that burn a token through
 its SAC. `trust` is included because a new holder signs it to open a trustline
 from a contract call, as in the SEP-61 onboarding flow. It had not yet appeared
-in that sample.
+in that sample, and appears once in the larger one below.
+
+The other SAC functions have no built-in rendering. In a larger sample (every
+transaction of 1,200 ledgers spread over the week of 25 November to 2 December
+2026, among them 123,316 successful ones with a contract call), users signed
+SAC `burn` (2,802 distinct signers), `transfer` (525), `approve` (10), `trust`
+(1) and `mint` (1, an issuer minting two of its own assets), and nobody signed
+`transfer_from`, `burn_from`, `clawback`, `set_admin` or `set_authorized`. The
+Stellar Asset Contract events of the whole week, each traced to the operation
+that emitted it, show where the issuer functions are used. All 133,762
+`clawback` events and all but 10 of the 138,817 `set_authorized` events came
+from classic operations, which are out of scope (§5.1). The other 10 were made
+by a contract acting as the asset's admin, with no authorization entry for
+them. `set_admin` was called 4 times, each as a root call signed by the asset's
+issuer, which was its admin. These functions are issuer tools that few users
+sign through a contract call, and the raw view of §6 serves them.
 
 **Why English only?** Localized intents would multiply the curation work and
 complicate hardware-wallet storage. They would also need a review process for
