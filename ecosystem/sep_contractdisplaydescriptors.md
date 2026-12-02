@@ -484,10 +484,10 @@ nodes (§5.2) and to Stellar Asset Contract calls (§5.3).
 1. If a field's path steps into a `vec` at an index outside it, past its end
    or, for a negative value, before its start, the field is omitted from the
    described view (it counts toward the omission indication of §5.1) and its
-   token path is not evaluated. A `tuple` or a
-   tuple struct that a path steps into MUST have exactly the number of elements
-   its spec declares. Any other traversal failure, including one on a
-   `token.path` or on the `auth` path, is a check failure.
+   token path is not evaluated. A `tuple` or a tuple struct that a path steps
+   into MUST have exactly the number of elements its spec declares. Any other
+   traversal failure, including one on a `token.path` or on the `auth` path, is
+   a check failure.
 1. The value a path ends at, for a field, a token reference or `auth`, MUST
    have the form below; for §5.3 a field's spec type is its positional type. A
    field whose path ends at any other spec type is not checked, nor is an
